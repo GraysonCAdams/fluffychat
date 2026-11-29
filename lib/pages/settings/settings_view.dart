@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/sign_in/get_server_sheet.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
 import 'package:fluffychat/utils/matrix_features.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -34,9 +35,11 @@ class SettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final columnMode = FluffyThemes.isColumnMode(context);
-    final activeRoute = GoRouter.of(
-      context,
-    ).routeInformationProvider.value.uri.path;
+    final activeRoute = GoRouter.of(context)
+        .routeInformationProvider
+        .value
+        .uri
+        .path;
 
     /// A row that opens the settings page at [route].
     Widget page(IconData icon, String title, String summary, String route) =>
@@ -172,6 +175,12 @@ class SettingsView extends StatelessWidget {
                               ),
                               l10n.settingsHomeserverSummary,
                               '/rooms/settings/homeserver',
+                            ),
+                            SettingsTile(
+                              leading: const Icon(Icons.add_circle_outline),
+                              title: Text(l10n.getServerTitle),
+                              subtitle: Text(l10n.settingsGetServerSummary),
+                              onTap: () => showGetServerSheet(context),
                             ),
                             if (AppSettings.privacyPolicy.value.isNotEmpty)
                               SettingsTile(
@@ -349,9 +358,8 @@ class _ProfileCard extends StatelessWidget {
                           onTap: () => FluffyShare.share(mxid, context),
                           // Shown short in messenger mode; shared in full.
                           child: Text(
-                            MatrixFeatures.forClient(
-                              Matrix.of(context).client,
-                            ).userLabel(mxid),
+                            MatrixFeatures.forClient(Matrix.of(context).client)
+                                .userLabel(mxid),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(

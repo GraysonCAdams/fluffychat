@@ -2402,7 +2402,7 @@
   "openSpacesAsChatList": "Open spaces as a list of their chats",
   "openSpacesAsChatListDescription": "Otherwise a space opens its room directory, which also lists rooms you have not joined.",
   "suggestContactsFromChats": "Suggest people from your chats",
-  "suggestContactsFromChatsDescription": "Search for a new chat also finds people you already have a chat with, including contacts on bridged networks.",
+  "suggestContactsFromChatsDescription": "Search for a new chat also finds people you already have a chat with, including contacts from your other chats.",
   "noticeChatBackupDeviceVerification": "Note: When you connect all your devices to the chat backup, they are automatically verified.",
   "continueText": "Continue",
   "blur": "Blur",
@@ -3478,7 +3478,7 @@
     "type": "String",
     "placeholders": {}
   },
-  "matrixFeaturesAutoMessengerMode": "Auto right now: messenger mode ({count, plural, =1{1 Matrix contact} other{{count} Matrix contacts}} outside bridged chats)",
+  "matrixFeaturesAutoMessengerMode": "Auto right now: messenger mode ({count, plural, =1{1 Matrix contact} other{{count} Matrix contacts}} outside chats from other apps)",
   "@matrixFeaturesAutoMessengerMode": {
     "description": "What auto mode decided, with the number of Matrix users found outside bridged chats.",
     "type": "String",
@@ -3488,7 +3488,7 @@
       }
     }
   },
-  "matrixFeaturesAutoAllFeatures": "Auto right now: all Matrix features ({count, plural, =1{1 Matrix contact} other{{count} Matrix contacts}} outside bridged chats)",
+  "matrixFeaturesAutoAllFeatures": "Auto right now: all Matrix features ({count, plural, =1{1 Matrix contact} other{{count} Matrix contacts}} outside chats from other apps)",
   "@matrixFeaturesAutoAllFeatures": {
     "description": "What auto mode decided, with the number of Matrix users found outside bridged chats.",
     "type": "String",
@@ -4044,7 +4044,7 @@
   "@linkPreviews": {
     "description": "Settings > Chat switch that shows a card with the title and image of a linked page under messages with links."
   },
-  "linkPreviewsDescription": "Ask your homeserver for a preview of links in messages. Previews sent by bridges are always shown.",
+  "linkPreviewsDescription": "Ask your homeserver for a preview of links in messages. Previews that arrive with a message are always shown.",
   "@linkPreviewsDescription": {
     "description": "Subtitle of the Link previews switch in Settings > Chat."
   },
@@ -4208,7 +4208,7 @@
   "@welcomeTaglineAccent": {
     "description": "The word or words of welcomeTagline to draw in the accent colour. Must appear in welcomeTagline exactly as written here."
   },
-  "welcomeBody": "All your chats in one place. Sign in to your own Matrix account, and the bridges on your homeserver bring your other networks here.",
+  "welcomeBody": "All your chats in one place. Sign in to your own Matrix account and your conversations meet here.",
   "@welcomeBody": {
     "description": "Body text on the welcome page."
   },
@@ -4224,7 +4224,7 @@
   "@serverStepTitle": {
     "description": "Headline of the server step when signing in."
   },
-  "serverStepBody": "Enter your server address or your full Matrix ID. Your server (homeserver) is where your account and your bridges live.",
+  "serverStepBody": "Enter your server address or your full Matrix ID. Your server (homeserver) is where your account lives.",
   "@serverStepBody": {
     "description": "Body of the server step when signing in. Glosses the term homeserver."
   },
@@ -4232,7 +4232,7 @@
   "@serverStepSignUpTitle": {
     "description": "Headline of the server step when creating an account."
   },
-  "serverStepSignUpBody": "Enter the server you want to join. Your server (homeserver) keeps your account and runs your bridges.",
+  "serverStepSignUpBody": "Enter the server you want to join. Your server (homeserver) keeps your account and your chats.",
   "@serverStepSignUpBody": {
     "description": "Body of the server step when creating an account."
   },
@@ -4308,7 +4308,7 @@
   "@browsePublicServers": {
     "description": "Text button on the server step that opens the list of public servers."
   },
-  "publicServersDescription": "Public servers anyone can join. Bridges to other networks usually need your own server.",
+  "publicServersDescription": "Public servers anyone can join. Connecting your other chats usually needs your own server.",
   "@publicServersDescription": {
     "description": "Text at the top of the public server list."
   },
@@ -4949,7 +4949,7 @@
   "@matrixFeatureRoleBadges": {
     "description": "A Matrix feature in Settings > Matrix features: the small moderator or admin icon before a sender's name in a chat."
   },
-  "matrixFeatureTriggerRoleBadges": "shows in plain Matrix rooms, not bridged chats",
+  "matrixFeatureTriggerRoleBadges": "shows in Matrix rooms, not in chats from other apps",
   "@matrixFeatureTriggerRoleBadges": {
     "description": "Why the moderator and admin badges show in auto mode: they are decided per chat."
   },
@@ -5004,5 +5004,61 @@
       "count": {"type": "int"},
       "network": {"type": "String"}
     }
+  },
+  "getServerCardTitle": "No Matrix server yet?",
+  "@getServerCardTitle": {
+    "description": "Title of the card on the server step that opens the Get a Matrix server sheet."
+  },
+  "getServerCardBody": "See where to get one. Seam works with any of them.",
+  "@getServerCardBody": {
+    "description": "Supporting text of that card."
+  },
+  "getServerTitle": "Get a Matrix server",
+  "@getServerTitle": {
+    "description": "Title of the sheet or dialog listing places to get a Matrix server, and of the settings row that opens it."
+  },
+  "getServerIntro": "Your account lives on a Matrix server. Seam doesn't run one, so here are some independent options.",
+  "@getServerIntro": {
+    "description": "Text at the top of the Get a Matrix server sheet."
+  },
+  "getServerManagedTitle": "Managed hosting",
+  "@getServerManagedTitle": {
+    "description": "List item: a company runs a Matrix server for you."
+  },
+  "getServerManagedBody": "Your own server, set up and run for you by etke.cc.",
+  "@getServerManagedBody": {
+    "description": "Supporting text of the managed hosting option."
+  },
+  "getServerFreeTitle": "A free matrix.org account",
+  "@getServerFreeTitle": {
+    "description": "List item: an account on the public matrix.org server."
+  },
+  "getServerFreeBody": "A public server anyone can join. Matrix chats only.",
+  "@getServerFreeBody": {
+    "description": "Supporting text of the free option."
+  },
+  "getServerDiyTitle": "Run it yourself",
+  "@getServerDiyTitle": {
+    "description": "List item: set up your own server with a community playbook."
+  },
+  "getServerDiyBody": "Set up your own server with a community playbook. For technical users.",
+  "@getServerDiyBody": {
+    "description": "Supporting text of the do it yourself option."
+  },
+  "getServerConnectsBadge": "Connects other chats",
+  "@getServerConnectsBadge": {
+    "description": "Short label on the options in the Get a Matrix server sheet that can bring chats from other chat apps into the account. Names no other app."
+  },
+  "getServerOtherChats": "Want your other chats in Seam too? See which hosts support them",
+  "@getServerOtherChats": {
+    "description": "Link at the foot of the Get a Matrix server sheet to the website page."
+  },
+  "getServerIndependent": "These are independent providers, not run by Seam.",
+  "@getServerIndependent": {
+    "description": "Note at the foot of the Get a Matrix server sheet."
+  },
+  "settingsGetServerSummary": "Managed hosting, a free account, or your own",
+  "@settingsGetServerSummary": {
+    "description": "Subtitle of the Get a Matrix server row in settings."
   }
 }
