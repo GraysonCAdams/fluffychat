@@ -50,14 +50,20 @@ abstract class AppConfig {
   /// ios/ and NotificationService.swift.
   static const String seamAppGroupId = 'group.$seamApplicationId';
 
+  /// Set by a test to render the screens as a Seam build shows them.
+  @visibleForTesting
+  static bool? debugUsesSeamIdentity;
+
   /// Whether this build carries Seam's own identifiers and store defaults:
   /// the Play release, and every iOS and macOS build, which are bundled as
   /// [seamApplicationId] in all build modes (ios/ and macos/ Xcode projects).
+  /// [debugUsesSeamIdentity] overrides it in tests.
   static bool get usesSeamIdentity =>
-      isPlayRelease ||
-      (!kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.iOS ||
-              defaultTargetPlatform == TargetPlatform.macOS));
+      debugUsesSeamIdentity ??
+      (isPlayRelease ||
+          (!kIsWeb &&
+              (defaultTargetPlatform == TargetPlatform.iOS ||
+                  defaultTargetPlatform == TargetPlatform.macOS)));
 
   /// The Matrix push gateway that relays to APNs for the iOS app, set at
   /// build time with `--dart-define=SEAM_PUSH_GATEWAY_URL=...`. Empty means

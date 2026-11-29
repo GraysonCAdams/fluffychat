@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/sign_in/get_server_sheet.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
 import 'package:fluffychat/utils/matrix_features.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -172,6 +173,12 @@ class SettingsView extends StatelessWidget {
                               ),
                               l10n.settingsHomeserverSummary,
                               '/rooms/settings/homeserver',
+                            ),
+                            SettingsTile(
+                              leading: const Icon(Icons.add_circle_outline),
+                              title: Text(l10n.getServerTitle),
+                              subtitle: Text(l10n.settingsGetServerSummary),
+                              onTap: () => showGetServerSheet(context),
                             ),
                             if (AppSettings.privacyPolicy.value.isNotEmpty)
                               SettingsTile(

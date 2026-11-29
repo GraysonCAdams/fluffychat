@@ -5004,5 +5004,73 @@
       "count": {"type": "int"},
       "network": {"type": "String"}
     }
+  },
+  "getServerLink": "Don't have a server?",
+  "@getServerLink": {
+    "description": "Text button on the server step that opens the Get a Matrix server sheet."
+  },
+  "getServerCardTitle": "No Matrix server yet?",
+  "@getServerCardTitle": {
+    "description": "Title of the card on the server step that opens the Get a Matrix server sheet."
+  },
+  "getServerCardBody": "See where to get one. Seam works with any of them.",
+  "@getServerCardBody": {
+    "description": "Supporting text of that card."
+  },
+  "getServerTitle": "Get a Matrix server",
+  "@getServerTitle": {
+    "description": "Title of the sheet or dialog listing places to get a Matrix server, and of the settings row that opens it."
+  },
+  "getServerIntro": "Your account lives on a Matrix server. Seam doesn't run one, so here are some independent options.",
+  "@getServerIntro": {
+    "description": "Text at the top of the Get a Matrix server sheet."
+  },
+  "getServerManagedTitle": "Managed hosting",
+  "@getServerManagedTitle": {
+    "description": "List item: a company runs a Matrix server for you."
+  },
+  "getServerManagedBody": "Your own server, run for you by etke.cc, with optional extras.",
+  "@getServerManagedBody": {
+    "description": "Supporting text of the managed hosting option."
+  },
+  "getServerManagedPrice": "From €5 a month, plus hosting",
+  "@getServerManagedPrice": {
+    "description": "Price hint of the managed hosting option."
+  },
+  "getServerFreeTitle": "A free matrix.org account",
+  "@getServerFreeTitle": {
+    "description": "List item: an account on the public matrix.org server."
+  },
+  "getServerFreeBody": "A public server anyone can join. No extras.",
+  "@getServerFreeBody": {
+    "description": "Supporting text of the free option."
+  },
+  "getServerFreePrice": "Free",
+  "@getServerFreePrice": {
+    "description": "Price hint of the free option."
+  },
+  "getServerDiyTitle": "Run it yourself",
+  "@getServerDiyTitle": {
+    "description": "List item: set up your own server with a community playbook."
+  },
+  "getServerDiyBody": "Set up your own server with a community playbook. For technical users.",
+  "@getServerDiyBody": {
+    "description": "Supporting text of the do it yourself option."
+  },
+  "getServerDiyPrice": "The cost of your server",
+  "@getServerDiyPrice": {
+    "description": "Price hint of the do it yourself option."
+  },
+  "getServerOtherChats": "Want your other chats in Seam too? See which hosts support them",
+  "@getServerOtherChats": {
+    "description": "Link at the foot of the Get a Matrix server sheet to the website page."
+  },
+  "getServerIndependent": "These are independent providers, not run by Seam.",
+  "@getServerIndependent": {
+    "description": "Note at the foot of the Get a Matrix server sheet."
+  },
+  "settingsGetServerSummary": "Managed hosting, a free account, or your own",
+  "@settingsGetServerSummary": {
+    "description": "Subtitle of the Get a Matrix server row in settings."
   }
 }

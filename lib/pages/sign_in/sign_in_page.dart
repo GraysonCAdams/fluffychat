@@ -7,6 +7,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/intro/flows/restore_backup_flow.dart';
+import 'package:fluffychat/pages/sign_in/get_server_sheet.dart';
 import 'package:fluffychat/pages/sign_in/view_model/model/public_homeserver_data.dart';
 import 'package:fluffychat/pages/sign_in/view_model/sign_in_state.dart';
 import 'package:fluffychat/pages/sign_in/view_model/sign_in_view_model.dart';
@@ -50,9 +51,15 @@ class SignInPage extends StatelessWidget {
   }
 }
 
+/// Where the server step offers "Get a Matrix server" to someone with no
+/// account yet: a text button under Continue, or a card under the field
+/// while it is empty. Mock branch: both are kept to compare them.
+enum GetServerEntry { link, card }
+
 class ServerStepView extends StatelessWidget {
   final SignInViewModel viewModel;
   final bool signUp;
+  final GetServerEntry getServerEntry;
 
   /// The account in use, when this adds another one.
   final String? signedInUserId;
@@ -68,6 +75,7 @@ class ServerStepView extends StatelessWidget {
     this.signedInUserId,
     this.signedInUserIds = const {},
     this.onSwitchAccount,
+    this.getServerEntry = GetServerEntry.card,
     super.key,
   });
 
@@ -229,6 +237,12 @@ class ServerStepView extends StatelessWidget {
             ],
           ),
         ],
+        if (getServerEntry == GetServerEntry.card &&
+            signedInUserId == null &&
+            lookup.status == ServerLookupStatus.idle) ...[
+          const SizedBox(height: 16),
+          _GetServerCard(onTap: () => showGetServerSheet(context)),
+        ],
       ],
       primary: loading
           ? const OnboardingBusyButton()
@@ -250,6 +264,11 @@ class ServerStepView extends StatelessWidget {
                 ? null
                 : () => _showPublicServers(context, viewModel),
             child: Text(l10n.browsePublicServers),
+          ),
+        if (getServerEntry == GetServerEntry.link && signedInUserId == null)
+          TextButton(
+            onPressed: loading ? null : () => showGetServerSheet(context),
+            child: Text(l10n.getServerLink),
           ),
         if (signedInUserId != null)
           TextButton(
@@ -281,6 +300,31 @@ class ServerStepView extends StatelessWidget {
     );
     if (picked?.name == null) return;
     viewModel.useServer(picked!.name!, publicData: picked);
+  }
+}
+
+/// "No Matrix server yet?": an outlined card that opens the Get a Matrix
+/// server sheet.
+class _GetServerCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _GetServerCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10n = L10n.of(context);
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
+        leading: Icon(Icons.add_circle_outline, color: colorScheme.primary),
+        title: Text(l10n.getServerCardTitle),
+        subtitle: Text(l10n.getServerCardBody),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
   }
 }
 
