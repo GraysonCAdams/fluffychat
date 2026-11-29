@@ -63,7 +63,9 @@ class _GetServerDialog extends StatelessWidget {
 }
 
 /// The body shared by the sheet and the dialog: a title, a line on why a
-/// server is needed, one list item per option, and the footnotes.
+/// server is needed, one list item per option, and the footnotes. An option
+/// that can bring chats from other chat apps into the account carries a
+/// [_ConnectsBadge]; the sheet names none of those apps.
 class GetServerOptions extends StatelessWidget {
   final bool inDialog;
   const GetServerOptions({this.inDialog = false, super.key});
@@ -82,6 +84,7 @@ class GetServerOptions extends StatelessWidget {
         body: l10n.getServerManagedBody,
         price: l10n.getServerManagedPrice,
         anchor: 'managed',
+        connectsOtherChats: true,
       ),
       (
         icon: Icons.public_outlined,
@@ -89,6 +92,7 @@ class GetServerOptions extends StatelessWidget {
         body: l10n.getServerFreeBody,
         price: l10n.getServerFreePrice,
         anchor: 'free',
+        connectsOtherChats: false,
       ),
       (
         icon: Icons.terminal_outlined,
@@ -96,6 +100,7 @@ class GetServerOptions extends StatelessWidget {
         body: l10n.getServerDiyBody,
         price: l10n.getServerDiyPrice,
         anchor: 'diy',
+        connectsOtherChats: true,
       ),
     ];
 
@@ -146,6 +151,10 @@ class GetServerOptions extends StatelessWidget {
                       color: colorScheme.primary,
                     ),
                   ),
+                  if (option.connectsOtherChats) ...[
+                    const SizedBox(height: 8),
+                    _ConnectsBadge(label: l10n.getServerConnectsBadge),
+                  ],
                 ],
               ),
               trailing: const Icon(Icons.open_in_new_outlined),
@@ -186,6 +195,50 @@ class GetServerOptions extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Connects other chats": a static label under an option's price. It is
+/// not a chip, which Material keeps for actions and filters, and takes no
+/// tap of its own: the whole list item is the target. The container is a
+/// tonal fill with the chip corner (8 dp), the text is label medium, and an
+/// icon carries the meaning alongside the color.
+class _ConnectsBadge extends StatelessWidget {
+  final String label;
+  const _ConnectsBadge({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 8, 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.forum_outlined,
+              size: 14,
+              color: colorScheme.onTertiaryContainer,
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onTertiaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

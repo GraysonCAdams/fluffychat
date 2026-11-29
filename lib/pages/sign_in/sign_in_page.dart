@@ -51,15 +51,9 @@ class SignInPage extends StatelessWidget {
   }
 }
 
-/// Where the server step offers "Get a Matrix server" to someone with no
-/// account yet: a text button under Continue, or a card under the field
-/// while it is empty. Mock branch: both are kept to compare them.
-enum GetServerEntry { link, card }
-
 class ServerStepView extends StatelessWidget {
   final SignInViewModel viewModel;
   final bool signUp;
-  final GetServerEntry getServerEntry;
 
   /// The account in use, when this adds another one.
   final String? signedInUserId;
@@ -75,7 +69,6 @@ class ServerStepView extends StatelessWidget {
     this.signedInUserId,
     this.signedInUserIds = const {},
     this.onSwitchAccount,
-    this.getServerEntry = GetServerEntry.card,
     super.key,
   });
 
@@ -237,8 +230,9 @@ class ServerStepView extends StatelessWidget {
             ],
           ),
         ],
-        if (getServerEntry == GetServerEntry.card &&
-            signedInUserId == null &&
+        // Someone with no account yet gets a way to find a server, while
+        // the field is still empty.
+        if (signedInUserId == null &&
             lookup.status == ServerLookupStatus.idle) ...[
           const SizedBox(height: 16),
           _GetServerCard(onTap: () => showGetServerSheet(context)),
@@ -264,11 +258,6 @@ class ServerStepView extends StatelessWidget {
                 ? null
                 : () => _showPublicServers(context, viewModel),
             child: Text(l10n.browsePublicServers),
-          ),
-        if (getServerEntry == GetServerEntry.link && signedInUserId == null)
-          TextButton(
-            onPressed: loading ? null : () => showGetServerSheet(context),
-            child: Text(l10n.getServerLink),
           ),
         if (signedInUserId != null)
           TextButton(

@@ -22,9 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Mockups of "Get a Matrix server": the server step with the link
-/// (variant A) or the card (variant B), each with the sheet open, and the
-/// settings row, at phone (412 dp) and desktop (1280 x 800) widths, light
+/// Mockups of "Get a Matrix server": the server step with its card and the
+/// settings row, each with the sheet open, at phone (412 dp) and desktop (1280 x 800) widths, light
 /// and dark. Written to `build/get_a_server/`.
 final _out = Directory('build/get_a_server');
 
@@ -210,38 +209,26 @@ void main() {
   for (final MapEntry(key: sizeName, value: size) in _sizes.entries) {
     for (final brightness in Brightness.values) {
       final suffix = '${sizeName}_${brightness.name}';
-      for (final (variant, entry) in [
-        ('A', GetServerEntry.link),
-        ('B', GetServerEntry.card),
-      ]) {
-        testWidgets('server step $variant, $suffix', (tester) async {
-          final viewModel = SignInViewModel(
-            null,
-            signUp: false,
-            checkServer: (_) async => SignInMethod.password,
-          );
-          addTearDown(viewModel.dispose);
-          await render(
-            tester,
-            name: 'app_sheet_${variant}_$suffix',
-            size: size,
-            brightness: brightness,
-            home: ValueListenableBuilder(
-              valueListenable: viewModel,
-              builder: (context, _, _) => ServerStepView(
-                viewModel: viewModel,
-                signUp: false,
-                getServerEntry: entry,
-              ),
-            ),
-            opener: find.text(
-              entry == GetServerEntry.link
-                  ? l10n.getServerLink
-                  : l10n.getServerCardTitle,
-            ),
-          );
-        });
-      }
+      testWidgets('server step, $suffix', (tester) async {
+        final viewModel = SignInViewModel(
+          null,
+          signUp: false,
+          checkServer: (_) async => SignInMethod.password,
+        );
+        addTearDown(viewModel.dispose);
+        await render(
+          tester,
+          name: 'app_sheet_$suffix',
+          size: size,
+          brightness: brightness,
+          home: ValueListenableBuilder(
+            valueListenable: viewModel,
+            builder: (context, _, _) =>
+                ServerStepView(viewModel: viewModel, signUp: false),
+          ),
+          opener: find.text(l10n.getServerCardTitle),
+        );
+      });
       testWidgets('settings row, $suffix', (tester) async {
         await render(
           tester,

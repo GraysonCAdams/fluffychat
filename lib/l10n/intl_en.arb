@@ -4224,7 +4224,7 @@
   "@serverStepTitle": {
     "description": "Headline of the server step when signing in."
   },
-  "serverStepBody": "Enter your server address or your full Matrix ID. Your server (homeserver) is where your account and your bridges live.",
+  "serverStepBody": "Enter your server address or your full Matrix ID. Your server (homeserver) is where your account lives.",
   "@serverStepBody": {
     "description": "Body of the server step when signing in. Glosses the term homeserver."
   },
@@ -4232,7 +4232,7 @@
   "@serverStepSignUpTitle": {
     "description": "Headline of the server step when creating an account."
   },
-  "serverStepSignUpBody": "Enter the server you want to join. Your server (homeserver) keeps your account and runs your bridges.",
+  "serverStepSignUpBody": "Enter the server you want to join. Your server (homeserver) keeps your account and your chats.",
   "@serverStepSignUpBody": {
     "description": "Body of the server step when creating an account."
   },
@@ -5005,10 +5005,6 @@
       "network": {"type": "String"}
     }
   },
-  "getServerLink": "Don't have a server?",
-  "@getServerLink": {
-    "description": "Text button on the server step that opens the Get a Matrix server sheet."
-  },
   "getServerCardTitle": "No Matrix server yet?",
   "@getServerCardTitle": {
     "description": "Title of the card on the server step that opens the Get a Matrix server sheet."
@@ -5029,11 +5025,11 @@
   "@getServerManagedTitle": {
     "description": "List item: a company runs a Matrix server for you."
   },
-  "getServerManagedBody": "Your own server, run for you by etke.cc, with optional extras.",
+  "getServerManagedBody": "Your own server, set up and run for you by etke.cc.",
   "@getServerManagedBody": {
     "description": "Supporting text of the managed hosting option."
   },
-  "getServerManagedPrice": "From €5 a month, plus hosting",
+  "getServerManagedPrice": "From €17 a month, or €5 on your own server",
   "@getServerManagedPrice": {
     "description": "Price hint of the managed hosting option."
   },
@@ -5041,7 +5037,7 @@
   "@getServerFreeTitle": {
     "description": "List item: an account on the public matrix.org server."
   },
-  "getServerFreeBody": "A public server anyone can join. No extras.",
+  "getServerFreeBody": "A public server anyone can join. Matrix chats only.",
   "@getServerFreeBody": {
     "description": "Supporting text of the free option."
   },
@@ -5060,6 +5056,10 @@
   "getServerDiyPrice": "The cost of your server",
   "@getServerDiyPrice": {
     "description": "Price hint of the do it yourself option."
+  },
+  "getServerConnectsBadge": "Connects other chats",
+  "@getServerConnectsBadge": {
+    "description": "Short label on the options in the Get a Matrix server sheet that can bring chats from other chat apps into the account. Names no other app."
   },
   "getServerOtherChats": "Want your other chats in Seam too? See which hosts support them",
   "@getServerOtherChats": {
