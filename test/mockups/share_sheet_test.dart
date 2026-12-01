@@ -8,20 +8,30 @@
 // sheet sliding up over the app that shared, with New chat's To field, the
 // recent chats as the chat list draws them, the shared link as a link
 // preview card (or a photo staged in the composer) and the chat composer;
-// then the snack bar after sending. Phone size, to build/share_sheet/:
+// then the snack bar after sending. As in New chat, a name typed into the
+// To field brings its suggestions, a second person makes a new group (the
+// title names it, the network switcher fades the networks that cannot take
+// everyone), and a group chat picked is locked in as the recipient. Group
+// chats show their members as the chat list does. Phone size, to
+// build/share_sheet/:
 //
 //   A.png  dark, Mia Chen in the To field, a shared link
 //   B.png  dark, nobody in the To field yet
 //   C.png  dark, after sending: the sheet gone, a snack bar
 //   D.png  light, as A
 //   E.png  dark, a shared photo staged in the composer
-//   sheet.png  side by side
+//   F.png  dark, "ja" typed into the To field: New chat's suggestions
+//   G.png  dark, Mia Chen and Jamie Park in the To field: a new group
+//   H.png  dark, the Family group picked from the recent chats
+//   sheet.png   A to E side by side
+//   sheet2.png  F to H side by side
 //
 //   flutter test test/mockups/share_sheet_test.dart
 //
 // The page behind the sheet is build/share_sheet/host.png when there is
 // one, else a plain stand-in.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -35,12 +45,17 @@ import 'package:fluffychat/pages/chat/chat_input_row.dart';
 import 'package:fluffychat/pages/chat/events/link_preview_card.dart';
 import 'package:fluffychat/pages/new_private_chat/compose_widgets.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat.dart';
+import 'package:fluffychat/pages/new_private_chat/new_private_chat_view.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/bridge_provisioning.dart';
 import 'package:fluffychat/utils/link_preview.dart';
+import 'package:fluffychat/utils/new_chat/new_chat_people.dart';
 import 'package:fluffychat/utils/new_chat/new_chat_search.dart';
 import 'package:fluffychat/utils/new_chat/new_group.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/group_avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/read_only_conversation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +80,78 @@ const _dpr = 2.625;
 const _keyboard = 300.0;
 
 const _mia = '!mia:x';
+const _family = '!family:x';
+
+const _imessageBridge = BridgeInfo(
+  name: 'imessage',
+  networkId: 'imessage',
+  displayName: 'iMessage',
+  icon: null,
+  loginId: 'login-imessage',
+  spaceRoomId: '!imessage-space:x',
+  bridgeBot: '@imessagebot:x',
+);
+
+const _gmessagesBridge = BridgeInfo(
+  name: 'gmessages',
+  networkId: 'gmessages',
+  displayName: 'Google Messages',
+  icon: null,
+  loginId: 'login-gmessages',
+  spaceRoomId: '!gmessages-space:x',
+  bridgeBot: '@gmessagesbot:x',
+);
+
+const _whatsappBridge = BridgeInfo(
+  name: 'whatsapp',
+  networkId: 'whatsapp',
+  displayName: 'WhatsApp',
+  icon: null,
+  loginId: 'login-whatsapp',
+  spaceRoomId: '!whatsapp-space:x',
+  bridgeBot: '@whatsappbot:x',
+);
+
+/// The people the user's bridges list: Mia's and Jamie's iMessage ghosts
+/// (the same accounts as their chats), and two people the user has no chat
+/// with yet.
+const _bridgeContacts = [
+  BridgeContactInput(
+    _imessageBridge,
+    BridgeUser(
+      id: 'tel:+13125550101',
+      name: 'Mia Chen',
+      identifiers: ['tel:+13125550101'],
+      mxid: '@imessage_mia:x',
+    ),
+  ),
+  BridgeContactInput(
+    _imessageBridge,
+    BridgeUser(
+      id: 'tel:+13125550134',
+      name: 'Jamie Park',
+      identifiers: ['tel:+13125550134'],
+      mxid: '@imessage_jamie:x',
+    ),
+  ),
+  BridgeContactInput(
+    _gmessagesBridge,
+    BridgeUser(
+      id: '1.42',
+      name: 'Jasmine Wu',
+      identifiers: ['tel:+13125550142'],
+    ),
+  ),
+  BridgeContactInput(
+    _whatsappBridge,
+    BridgeUser(
+      id: '13125550177',
+      name: 'Jake Morales',
+      identifiers: ['tel:+13125550177'],
+      mxid: '@whatsapp_13125550177:x',
+    ),
+  ),
+];
 
 /// A client for pictures only: it is logged in, so [MxcImage] loads, and
 /// serves [media] by media ID.
@@ -106,14 +193,57 @@ class _Matrix extends FakeMatrix {
   bool get isMultiAccount => false;
 }
 
-/// New chat with nothing to load: the people are the client's chats.
+/// New chat with nothing to load or ask: the user's three networks, the
+/// people they list and one phone contact. Every network reaches the people
+/// it lists; Google Messages also reaches Mia by her number.
 class _Delivery extends NewChatDelivery {
   @override
-  Future<void> loadSources(Client client, NewChatSources sources) async =>
-      sources.onChanged();
+  Future<void> loadSources(Client client, NewChatSources sources) async {
+    sources.bridges = const [
+      _imessageBridge,
+      _gmessagesBridge,
+      _whatsappBridge,
+    ];
+    sources.bridgeContacts = _bridgeContacts;
+    sources.phoneBook = const [
+      PhoneBookEntry(name: 'Jada Brooks', phones: ['(312) 555-0188']),
+    ];
+    sources.onChanged();
+  }
 
   @override
-  Future<bool> hasBridges(Client client) async => false;
+  Future<bool> hasBridges(Client client) async => true;
+
+  @override
+  Future<BridgeLookups> lookupsOn(Client client, BridgeInfo bridge) async =>
+      BridgeLookups.knownFor(bridge);
+
+  @override
+  Future<BridgeGroupType?> groupTypeOn(
+    Client client,
+    BridgeInfo bridge,
+  ) async => switch (bridge.name) {
+    'imessage' => const BridgeGroupType(id: 'group', nameAllowed: true),
+    'gmessages' => const BridgeGroupType(id: 'group', minParticipants: 2),
+    _ => const BridgeGroupType(
+      id: 'group',
+      nameAllowed: true,
+      nameRequired: true,
+    ),
+  };
+
+  @override
+  Future<BridgeUser?> resolveOnNetwork(
+    Client client,
+    BridgeInfo bridge,
+    String identifier,
+  ) async => bridge.name == 'gmessages' && identifier.contains('3125550101')
+      ? const BridgeUser(
+          id: '1.17',
+          name: 'Mia Chen',
+          identifiers: ['tel:+13125550101'],
+        )
+      : null;
 
   @override
   Future<Timeline> openTimeline(
@@ -132,19 +262,22 @@ const _imessage = ('iMessage', 'imessage');
 const _gmessages = ('Google Messages', 'gmessages');
 const _whatsapp = ('WhatsApp', 'whatsapp');
 
-/// A recent chat: [Avatar] with its network's badge in the corner, laid
+/// A recent chat: [Avatar] (for a group without a picture, [GroupAvatar]'s
+/// collage of its members) with its network's badge in the corner, laid
 /// out as ChatListItem draws them, and the name below.
 class _RecentChat extends StatelessWidget {
   final String name;
   final _Network network;
   final Client media;
+  final Room? room;
 
-  const _RecentChat(this.name, this.network, this.media);
+  const _RecentChat(this.name, this.network, this.media, this.room);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final background = theme.colorScheme.surfaceContainerLow;
+    final room = this.room;
     return SizedBox(
       width: 72,
       child: Column(
@@ -152,7 +285,9 @@ class _RecentChat extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Avatar(name: name, size: Avatar.defaultSize),
+              room != null && GroupAvatar.shows(room)
+                  ? GroupAvatar(room: room, name: name)
+                  : Avatar(name: name, size: Avatar.defaultSize),
               Positioned(
                 right: -4,
                 bottom: -4,
@@ -187,24 +322,39 @@ class _RecentChat extends StatelessWidget {
   }
 }
 
-/// The sheet: To field, recent chats, what is shared, composer.
+/// The sheet: To field, recent chats, what is shared, composer. The rest
+/// is New chat's, shown when New chat shows it: its group title and network
+/// switcher in the header, its suggestions over the recent chats and what
+/// is shared while a name is typed, and the line that the first message
+/// creates the group in place of the recent chats.
 class _ShareSheet extends StatelessWidget {
   final NewPrivateChatController newChat;
   final ChatController chat;
   final LinkPreviewData? link;
   final Client media;
 
+  /// The app's state with [media] as its client, for New chat's network
+  /// logos, which load through the app's client.
+  final MatrixState withMedia;
+
   const _ShareSheet({
     required this.newChat,
     required this.chat,
     required this.link,
     required this.media,
+    required this.withMedia,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    final client = Matrix.of(context).client;
     final link = this.link;
+    final typing = newChat.controller.text.isNotEmpty;
+    final newGroup = newChat.group.isGroup && newChat.conversation == null;
+    Widget withLogos(Widget child) =>
+        Provider<MatrixState>.value(value: withMedia, child: child);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
@@ -212,54 +362,192 @@ class _ShareSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 12, 0),
+            // The group title's own padding lines its text up with the
+            // plain title's, as in New chat's app bar.
+            padding: EdgeInsets.fromLTRB(
+              newChat.showGroupName ? 16 : 24,
+              0,
+              12,
+              0,
+            ),
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Send to', style: theme.textTheme.titleLarge),
+                  child: newChat.showGroupName
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: DefaultTextStyle.merge(
+                            style: theme.textTheme.titleLarge,
+                            child: GroupTitleButton(newChat),
+                          ),
+                        )
+                      : Text('Send to', style: theme.textTheme.titleLarge),
                 ),
+                if (newChat.showNetworkSwitcher)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: withLogos(ComposeNetworkSwitcher(newChat)),
+                  ),
                 IconButton(icon: const Icon(Icons.close), onPressed: () {}),
               ],
             ),
           ),
-          RecipientField(newChat),
-          SizedBox(
-            height: 92,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final (name, network) in [
-                  ('Mia Chen', _imessage),
-                  ('Jordan Lee', _gmessages),
-                  ('Sam Rivera', _imessage),
-                  ('Family', _imessage),
-                  ('Payton Hill', _whatsapp),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: _RecentChat(name, network, media),
-                  ),
-              ],
-            ),
-          ),
-          if (link != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: LinkPreviewCard(
-                  preview: link,
-                  client: media,
-                  textColor: theme.colorScheme.onSurface,
-                ),
+          if (newChat.groupLocked)
+            _LockedGroupTo(newChat)
+          else
+            RecipientField(newChat),
+          ComposeNetworkCheckFailed(newChat),
+          Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (newGroup)
+                    ConversationEmptyHistory(text: l10n.composeNewGroupHint)
+                  else
+                    SizedBox(
+                      height: 92,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          for (final (id, name, network) in [
+                            (_mia, 'Mia Chen', _imessage),
+                            ('!jordan:x', 'Jordan Lee', _gmessages),
+                            ('!sam:x', 'Sam Rivera', _imessage),
+                            (_family, 'Family', _imessage),
+                            ('!payton:x', 'Payton Hill', _whatsapp),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: _RecentChat(
+                                name,
+                                network,
+                                media,
+                                client.getRoomById(id),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (link != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: LinkPreviewCard(
+                          preview: link,
+                          client: media,
+                          textColor: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ),
+              // While a name is typed, New chat's suggestions cover what is
+              // under the To field, as they cover its conversation.
+              if (typing)
+                Positioned.fill(
+                  child: Material(
+                    color:
+                        theme.bottomSheetTheme.modalBackgroundColor ??
+                        theme.bottomSheetTheme.backgroundColor ??
+                        theme.colorScheme.surfaceContainerLow,
+                    child: withLogos(_Suggestions(newChat)),
+                  ),
+                ),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
             child: ChatComposer(chat),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// New chat's suggestions for the To field's text, as its view lists the
+/// people: one [NewChatPersonTile] each, ticked when in the To field and
+/// greyed out with the reason when they cannot join the people picked. The
+/// directory's Matrix users would follow them; the test's directory has
+/// none.
+class _Suggestions extends StatelessWidget {
+  final NewPrivateChatController controller;
+
+  const _Suggestions(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final people = controller.suggestedPeople;
+    return ListView.builder(
+      itemCount: people.length,
+      itemBuilder: (context, i) {
+        final person = people[i];
+        return NewChatPersonTile(
+          person: person,
+          onTap: () => controller.pickPerson(person),
+          picked: controller.isRecipient(person),
+          blockedReason: controller.groupBlockOf(person),
+        );
+      },
+    );
+  }
+}
+
+/// [RecipientField]'s row for a group chat picked as the recipient, with
+/// the chat list's [GroupAvatar] where RecipientField draws the group's
+/// initials.
+class _LockedGroupTo extends StatelessWidget {
+  final NewPrivateChatController controller;
+
+  const _LockedGroupTo(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = L10n.of(context);
+    final chat = controller.recipients.single;
+    final existing = chat.chat;
+    final room = existing != null && existing.contact == null
+        ? existing.room
+        : null;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+        child: Row(
+          spacing: 8,
+          children: [
+            Text(
+              l10n.composeTo,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            room != null && GroupAvatar.shows(room)
+                ? GroupAvatar(room: room, name: chat.name, size: 28)
+                : Avatar(mxContent: chat.avatar, name: chat.name, size: 28),
+            Flexible(
+              child: Text(
+                chat.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              iconSize: 18,
+              visualDensity: VisualDensity.compact,
+              tooltip: l10n.remove,
+              onPressed: () => controller.removeRecipient(groupMemberKey(chat)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -407,6 +695,51 @@ Uint8List _logo(img.Color color) {
   return img.encodePng(image);
 }
 
+/// An iMessage group chat named [name] without a picture, as the bridge
+/// sets one up: the user and [members], the first of them the newest
+/// sender, at [last].
+void _addGroup(
+  Client client,
+  String id,
+  String name,
+  List<(String, String)> members,
+  DateTime last,
+) {
+  final room = FakeChatListRoom(
+    id: id,
+    client: client,
+    membership: Membership.join,
+  );
+  room.setState(
+    StrippedStateEvent(
+      type: EventTypes.RoomName,
+      content: {'name': name},
+      senderId: _imessageBridge.bridgeBot!,
+      stateKey: '',
+    ),
+  );
+  for (final (userId, displayname) in [(client.userID!, 'Me'), ...members]) {
+    room.setState(
+      StrippedStateEvent(
+        type: EventTypes.RoomMember,
+        content: {'membership': 'join', 'displayname': displayname},
+        senderId: userId,
+        stateKey: userId,
+      ),
+    );
+  }
+  addFakeBridge(room, bot: _imessageBridge.bridgeBot!);
+  room.lastEvent = Event(
+    content: {'msgtype': 'm.text', 'body': 'hello from $name'},
+    type: EventTypes.Message,
+    eventId: '\$$id-last',
+    senderId: members.first.$1,
+    originServerTs: last,
+    room: room,
+  );
+  client.rooms.add(room);
+}
+
 void main() {
   late FakeChatListClient client;
   late _MediaClient media;
@@ -471,6 +804,43 @@ void main() {
         lastMessageTime: now.subtract(Duration(hours: i + 1)),
       );
     }
+    _addGroup(client, _family, 'Family', [
+      ('@imessage_mom:x', 'Mom'),
+      ('@imessage_dad:x', 'Dad'),
+      ('@imessage_ellie:x', 'Ellie Chen'),
+    ], now.subtract(const Duration(hours: 4)));
+    addFakeChat(
+      client,
+      '!jamie:x',
+      'Jamie Park',
+      partner: '@imessage_jamie:x',
+      lastMessageTime: now.subtract(const Duration(days: 2)),
+    );
+    _addGroup(client, '!japan:x', 'Japan trip', [
+      ('@imessage_kenji:x', 'Kenji Sato'),
+      ('@imessage_jamie:x', 'Jamie Park'),
+      ('@imessage_sofia:x', 'Sofia Reyes'),
+    ], now.subtract(const Duration(days: 3)));
+    // Each network's chats in its bridge's space, whose picture is the
+    // network's logo.
+    for (final (bridge, network, chats) in [
+      (
+        _imessageBridge,
+        _imessage,
+        [_mia, '!sam:x', _family, '!jamie:x', '!japan:x'],
+      ),
+      (_gmessagesBridge, _gmessages, ['!jordan:x']),
+      (_whatsappBridge, _whatsapp, ['!payton:x']),
+    ]) {
+      addFakeSpace(client, bridge.spaceRoomId!, network.$1, chats).setState(
+        StrippedStateEvent(
+          type: EventTypes.RoomAvatar,
+          content: {'url': 'mxc://x/${network.$2}'},
+          senderId: bridge.bridgeBot!,
+          stateKey: '',
+        ),
+      );
+    }
     media = _MediaClient(
       {
         'imessage': _logo(img.ColorRgb8(0x34, 0xC7, 0x59)),
@@ -519,6 +889,9 @@ void main() {
     bool recipient = true,
     bool photo = false,
     bool sent = false,
+    String? typed,
+    ({String query, String name})? second,
+    String? group,
   }) async {
     tester.view.physicalSize = const Size(_width * _dpr, _height * _dpr);
     tester.view.devicePixelRatio = _dpr;
@@ -594,11 +967,35 @@ void main() {
     final newChat = tester.state<NewPrivateChatController>(
       find.byType(NewPrivateChat, skipOffstage: false),
     );
-    if (recipient) {
+    if (group != null) {
+      await newChat.pickPerson(
+        newChat.recentPeople.firstWhere((p) => p.name == group),
+      );
+    } else if (recipient) {
       await newChat.pickPerson(
         newChat.recentPeople.firstWhere((p) => p.name == 'Mia Chen'),
       );
     }
+    // The networks answer about the people in the To field.
+    await settle(tester);
+    Future<void> type(String text) async {
+      newChat.controller.text = text;
+      unawaited(newChat.searchUsers(text));
+      await settle(tester);
+    }
+
+    if (second != null) {
+      await type(second.query);
+      // As a tap on the suggestion: the group is made on the network
+      // selected for the first person, behind a loading dialog.
+      unawaited(
+        newChat.pickPerson(
+          newChat.suggestedPeople.firstWhere((p) => p.name == second.name),
+        ),
+      );
+      await settle(tester);
+    }
+    if (typed != null) await type(typed);
     if (photo) {
       chat.addPendingAttachments([
         XFile.fromData(_photo(), name: 'ramen.png', mimeType: 'image/png'),
@@ -621,6 +1018,7 @@ void main() {
           chat: chat,
           link: photo ? null : link,
           media: media,
+          withMedia: _Matrix(media, prefs),
         ),
       );
     }
@@ -653,23 +1051,42 @@ void main() {
     (tester) => render(tester, 'D', brightness: Brightness.light),
   );
   testWidgets('E: a photo', (tester) => render(tester, 'E', photo: true));
+  testWidgets(
+    'F: "ja" typed, New chat\'s suggestions',
+    (tester) => render(tester, 'F', recipient: false, typed: 'ja'),
+  );
+  testWidgets(
+    'G: Jamie Park added to Mia Chen, a new group',
+    (tester) => render(tester, 'G', second: (query: 'ja', name: 'Jamie Park')),
+  );
+  testWidgets(
+    'H: the Family group from the recent chats',
+    (tester) => render(tester, 'H', group: 'Family'),
+  );
 
-  test('side by side', () {
+  /// [names]' frames side by side in [sheet].
+  void sideBySide(List<String> names, String sheet) {
     final frames = [
-      for (final name in ['A', 'B', 'C', 'D', 'E'])
+      for (final name in names)
         img.decodePng(File('${out.path}/$name.png').readAsBytesSync())!,
     ];
     const gap = 40;
-    final sheet = img.Image(
+    final image = img.Image(
       width: frames.fold(0, (w, f) => w + f.width + gap) + gap,
       height: frames.first.height + 2 * gap,
     );
-    img.fill(sheet, color: img.ColorRgb8(18, 18, 20));
+    img.fill(image, color: img.ColorRgb8(18, 18, 20));
     var x = gap;
     for (final frame in frames) {
-      img.compositeImage(sheet, frame, dstX: x, dstY: gap);
+      img.compositeImage(image, frame, dstX: x, dstY: gap);
       x += frame.width + gap;
     }
-    File('${out.path}/sheet.png').writeAsBytesSync(img.encodePng(sheet));
-  });
+    File('${out.path}/$sheet.png').writeAsBytesSync(img.encodePng(image));
+  }
+
+  test(
+    'A to E side by side',
+    () => sideBySide(['A', 'B', 'C', 'D', 'E'], 'sheet'),
+  );
+  test('F to H side by side', () => sideBySide(['F', 'G', 'H'], 'sheet2'));
 }
