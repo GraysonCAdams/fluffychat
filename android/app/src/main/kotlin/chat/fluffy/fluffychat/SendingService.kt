@@ -1,5 +1,6 @@
 package chat.fluffy.fluffychat
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import android.os.IBinder
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
@@ -45,6 +47,7 @@ class SendingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.i(TAG, "The service started: ${processState()}")
         val notice = gate.wanted ?: gate.last ?: SendingNotice(
             title = applicationInfo.loadLabel(packageManager).toString(),
             channelName = applicationInfo.loadLabel(packageManager).toString(),
@@ -156,6 +159,19 @@ class SendingService : Service() {
 
         private val gate = SendingServiceGate()
 
+        /**
+         * What the log says about the app when the service is asked for and
+         * when it starts: whether Android still counts Seam as in front
+         * (importance 100 is foreground; a service started after it left is
+         * refused from Android 12), and the uptime to measure the delay
+         * between the tap and the start against.
+         */
+        private fun processState(): String {
+            val info = ActivityManager.RunningAppProcessInfo()
+            ActivityManager.getMyMemoryState(info)
+            return "importance=${info.importance} uptimeMs=${SystemClock.elapsedRealtime()}"
+        }
+
         /** The service while it runs in the foreground. */
         private var current: SendingService? = null
 
@@ -173,6 +189,7 @@ class SendingService : Service() {
         fun show(context: Context, notice: SendingNotice): Boolean =
             when (gate.show(notice)) {
                 SendingServiceGate.Step.START -> try {
+                    Log.i(TAG, "Starting the service: ${processState()}")
                     val intent = Intent(context, SendingService::class.java)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         context.startForegroundService(intent)

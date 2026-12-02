@@ -9,6 +9,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
 
@@ -191,6 +192,12 @@ class _NativeSendingHost implements SendKeepAliveHost {
 
   @override
   Future<void> show(SendKeepAliveState state) async {
+    // The time and the app's state when the keep-alive is asked for, to be
+    // read against the platform's own log of when the service started.
+    Logs().w(
+      '[send] keep-alive show $state, app '
+      '${WidgetsBinding.instance.lifecycleState?.name}',
+    );
     final l10n = await _strings();
     final started = await _channel.invokeMethod<bool>('show', {
       'title': l10n.sendingFilesNotification(state.files),
