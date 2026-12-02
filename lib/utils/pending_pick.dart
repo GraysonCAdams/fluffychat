@@ -8,6 +8,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:fluffychat/utils/early_media_picker.dart';
 import 'package:fluffychat/utils/staged_frame.dart';
 import 'package:flutter/foundation.dart';
+import 'package:matrix/matrix.dart';
 import 'package:mime/mime.dart';
 
 /// A photo or video chosen in the gallery whose copy into the cache is
@@ -60,6 +61,17 @@ class PendingPickFile extends XFile implements StagedFrame {
               _copy = copy;
               progress.value = 1;
               if (!_ready.isCompleted) _ready.complete(copy);
+              // The copy's size against the picker's, so a copy that is not
+              // the item picked shows in the log.
+              unawaited(
+                copy.length().then(
+                  (bytes) => Logs().w(
+                    '[media] pick: copied $bytes bytes of ${media.uri} (the '
+                    'picker said ${media.size}) to $path',
+                  ),
+                  onError: (_) {},
+                ),
+              );
             },
             onError: (Object e, StackTrace s) {
               if (!_ready.isCompleted) _ready.completeError(e, s);

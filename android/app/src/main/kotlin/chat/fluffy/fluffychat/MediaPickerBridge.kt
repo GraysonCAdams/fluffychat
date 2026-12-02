@@ -257,6 +257,15 @@ class MediaPickerBridge(private val context: Context) : MethodChannel.MethodCall
                         }
                     }
                 }
+                // What the copy holds against what the picker said the item
+                // is, so a copy that is not the item picked shows in the log.
+                if (finished) {
+                    Log.i(
+                        TAG,
+                        "Copied $uri: ${target.length()} bytes; the picker said " +
+                            "$knownSize, the file descriptor $total",
+                    )
+                }
                 // A copy cancelled as it ended is deleted here too.
                 val kept = copies.finish(id, finished)
                 reply = if (kept) {
