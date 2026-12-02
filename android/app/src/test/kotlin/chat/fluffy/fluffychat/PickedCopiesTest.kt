@@ -26,6 +26,26 @@ class PickedCopiesTest {
     }
 
     @Test
+    fun `two picks with the same name get copies of their own`() {
+        val copies = copies
+        val first = copies.target("a1", "IMG_0001.jpg")
+        val second = copies.target("b2", "IMG_0001.jpg")
+        assertTrue(first != second)
+        copies.begin("a1")
+        assertTrue(StreamCopy.copy("first".byteInputStream(), first, { false }) {})
+        copies.finish("a1", true)
+        copies.begin("b2")
+        assertTrue(StreamCopy.copy("second".byteInputStream(), second, { false }) {})
+        copies.finish("b2", true)
+        assertEquals("first", first.readText())
+        assertEquals("second", second.readText())
+        // The first sent and deleted, the second is untouched.
+        copies.cancel("a1")
+        assertFalse(first.exists())
+        assertEquals("second", second.readText())
+    }
+
+    @Test
     fun `dot names are not used as file names`() {
         for (name in listOf(".", "..", "...", "", "  ", "a/..", "x/.")) {
             assertEquals(name, "file", PickedCopies.safeName(name))

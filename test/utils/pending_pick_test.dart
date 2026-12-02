@@ -21,6 +21,9 @@ class _Room extends Room {
 
   final List<String> log;
 
+  /// The bytes of each file sent, in order.
+  final sentBytes = <Uint8List>[];
+
   @override
   Future<String?> sendFileEvent(
     MatrixFile file, {
@@ -35,6 +38,7 @@ class _Room extends Room {
     bool displayPendingEvent = true,
   }) async {
     log.add('send|$txid|${file.bytes.length}');
+    sentBytes.add(file.bytes);
     return null;
   }
 }
@@ -159,6 +163,40 @@ void main() {
     expect(log.where((l) => l.startsWith('remove|')), isEmpty);
     // Sent: their copies are deleted.
     expect(picker.cancelled, unorderedEquals(['5', '6']));
+  });
+
+  testWidgets('two picks with the same name, sent one after the other, each '
+      'send their own file', (tester) async {
+    final picker = FakeEarlyMediaPicker(frame: frame);
+    final room = _Room(client, log);
+
+    /// A copy as the bridge makes it: cache/picked/<id>/<name>.
+    String copy(String id, List<int> bytes) {
+      final file = File('${folder.path}/$id/clip.mp4')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(bytes);
+      return file.path;
+    }
+
+    final long = List.filled(30, 1);
+    final short = List.filled(12, 2);
+    await tester.runAsync(() async {
+      for (final (id, bytes) in [('7', long), ('8', short)]) {
+        final picked = PendingPickFile(
+          _media(id, 'clip.mp4', 'video/mp4'),
+          picker,
+        )..start();
+        final sending = sendAttachments(
+          room: room,
+          files: [picked],
+          videoPoster: (_) async => null,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        picker.finish(id, copy(id, bytes));
+        await sending;
+      }
+    });
+    expect(room.sentBytes, [long, short]);
   });
 
   testWidgets('a copy that fails while sending takes its bubble down and '
