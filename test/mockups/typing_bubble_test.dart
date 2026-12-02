@@ -15,7 +15,8 @@
 //   C  as tall as B, shaped as the next bubble of Sam's run (4dp on his side
 //      at the top, 20dp elsewhere), the message above it shaped as the
 //      middle of the run, Sam's avatar beside the dots in a group
-//   D  as tall as B, every corner 20dp, like a message on its own
+//   D  as tall as B, every corner 20dp, like a message on its own: at a
+//      one-line bubble's height that is the same shape as B
 //
 // The row under B and C is the hand-off: a one-line message from Sam in
 // the dots' place, with the dots bubble's outline drawn over it. Only the
@@ -47,7 +48,7 @@ import '../pages/chat_list/chat_list_fakes.dart';
 
 const _out = 'build/typing-mockup';
 const _seed = Color(0xFF1A5AD7);
-const _cell = Size(412, 300);
+const _cell = Size(412, 230);
 
 class _Matrix extends FakeMatrix {
   _Matrix(super.fakeClient, super.prefs);
@@ -94,14 +95,18 @@ void main() {
 
   tearDown(() => tearDownFakeChatList(client));
 
-  Future<void> settle(WidgetTester tester) async {
-    // Real time for the bubbles' lookups; no fake time, so the dots keep
-    // their first frame.
-    for (var i = 0; i < 4; i++) {
+  /// Lets the app load its localizations and the bubbles their senders,
+  /// letting [step] of fake time pass each round. The sheet passes none,
+  /// so the dots keep their first frame.
+  Future<void> settle(
+    WidgetTester tester, {
+    Duration step = Duration.zero,
+  }) async {
+    for (var i = 0; i < 6; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
-      await tester.pump();
+      await tester.pump(step);
     }
   }
 
@@ -134,7 +139,7 @@ void main() {
         originServerTs: start.add(Duration(minutes: minute++)),
         room: room,
       );
-      final first = message(r'$first', 'Are you still coming tonight?');
+      final first = message(r'$first', 'Are you still coming?');
       final second = message(r'$second', 'I can bring the speaker');
       final arrived = message(r'$arrived', 'On my way');
       final timeline = Timeline(
@@ -186,11 +191,11 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await settle(tester, step: const Duration(milliseconds: 100));
       final lineBubble = tester.getSize(
         find
-            .ancestor(
-              of: find.text('On my way', findRichText: true),
+            .descendant(
+              of: find.byType(Message),
               matching: find.byWidgetPredicate(
                 (w) =>
                     w is Container &&
@@ -234,6 +239,7 @@ void main() {
 
       /// The typing row as TypingIndicatorRow lays it out continuing Sam's
       /// run, with the bubble of [variant].
+      var showDots = false;
       Widget typingRow(_Variant variant, ThemeData theme) {
         final bubble = Material(
           color: theme.colorScheme.surfaceContainerHigh,
@@ -242,7 +248,10 @@ void main() {
             height: heightOf(variant),
             alignment: Alignment.center,
             padding: EdgeInsets.symmetric(horizontal: paddingOf(variant)),
-            child: const TypingAnimation(),
+            // The dots go in once the messages have settled (see below).
+            child: showDots
+                ? const TypingAnimation()
+                : const SizedBox(width: 36, height: 24),
           ),
         );
         return Padding(
@@ -343,83 +352,88 @@ void main() {
             'C  Follows the run: ${fmt(lineHeight)}dp, 4dp top corner on '
             "Sam's side, 20dp elsewhere; the message above joins it",
         _Variant.d:
-            'D  Lone bubble: ${fmt(lineHeight)}dp, every corner 20dp '
-            '(capped at half the height: ${fmt(lineHeight / 2)}dp)',
+            'D  Lone bubble: ${fmt(lineHeight)}dp, every corner 20dp: the '
+            'same as B, as 20dp is half of ${fmt(lineHeight)}dp',
       };
 
       final shot = GlobalKey();
-      await tester.pumpWidget(
-        app(
-          Builder(
-            builder: (ctx) {
-              final theme = Theme.of(ctx);
-              Widget column(_Variant variant) => SizedBox(
-                width: _cell.width,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: 64,
-                      child: Text(labels[variant]!, style: labelStyle),
-                    ),
-                    withDots(variant, theme),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 44,
-                      child: Text(switch (variant) {
-                        _Variant.b || _Variant.c =>
-                          'Hand-off: "On my way" arrives in the slot '
-                              '(outline: the dots bubble)',
-                        _ => '',
-                      }, style: labelStyle),
-                    ),
-                    if (variant == _Variant.b || variant == _Variant.c)
-                      handOff(variant, theme)
-                    else
-                      SizedBox.fromSize(size: _cell),
-                  ],
-                ),
-              );
-              return Align(
-                alignment: Alignment.topLeft,
-                child: RepaintBoundary(
-                  key: shot,
-                  child: ColoredBox(
-                    color: const Color(0xFF121214),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Typing bubble, ${scene.file.replaceAll('_', ', ')}'
-                            ': Sam sent two messages and is typing. '
-                            'One-line message bubble measured at '
-                            '${fmt(lineBubble.height)}dp tall.',
-                            style: labelStyle.copyWith(fontSize: 18),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (final variant in _Variant.values) ...[
-                                column(variant),
-                                if (variant != _Variant.d)
-                                  const SizedBox(width: 24),
-                              ],
+      Widget sheet() => app(
+        Builder(
+          builder: (ctx) {
+            final theme = Theme.of(ctx);
+            Widget column(_Variant variant) => SizedBox(
+              width: _cell.width,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 64,
+                    child: Text(labels[variant]!, style: labelStyle),
+                  ),
+                  withDots(variant, theme),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 44,
+                    child: Text(switch (variant) {
+                      _Variant.b || _Variant.c =>
+                        'Hand-off: "On my way" arrives in the slot '
+                            '(outline: the dots bubble)',
+                      _ => '',
+                    }, style: labelStyle),
+                  ),
+                  if (variant == _Variant.b || variant == _Variant.c)
+                    handOff(variant, theme)
+                  else
+                    SizedBox.fromSize(size: _cell),
+                ],
+              ),
+            );
+            return Align(
+              alignment: Alignment.topLeft,
+              child: RepaintBoundary(
+                key: shot,
+                child: Material(
+                  color: const Color(0xFF34343A),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Typing bubble, ${scene.file.replaceAll('_', ', ')}'
+                          ': Sam sent two messages and is typing. '
+                          'One-line message bubble measured at '
+                          '${fmt(lineBubble.height)}dp tall.',
+                          style: labelStyle.copyWith(fontSize: 18),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final variant in _Variant.values) ...[
+                              column(variant),
+                              if (variant != _Variant.d)
+                                const SizedBox(width: 24),
                             ],
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       );
+      // The bubbles join and round as their animations run, so time passes
+      // first; then the dots come in, on their first frame, with no more
+      // time passing.
+      await tester.pumpWidget(sheet());
+      await settle(tester, step: const Duration(milliseconds: 100));
+      showDots = true;
+      await tester.pumpWidget(sheet());
       await settle(tester);
 
       final boundary =
