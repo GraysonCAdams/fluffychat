@@ -1,0 +1,108 @@
+diff --git a/lib/pages/chat/events/message_content.dart b/lib/pages/chat/events/message_content.dart
+index 4e097ba3d..ac64a7246 100644
+--- a/lib/pages/chat/events/message_content.dart
++++ b/lib/pages/chat/events/message_content.dart
+@@ -4,6 +4,7 @@
+ // SPDX-License-Identifier: AGPL-3.0-or-later
+ 
+ import 'package:fluffychat/config/setting_keys.dart';
++import 'package:flutter/rendering.dart';
+ import 'package:fluffychat/l10n/l10n.dart';
+ import 'package:fluffychat/pages/chat/events/pending_media_tile.dart';
+ import 'package:fluffychat/pages/chat/events/poll.dart';
+@@ -257,25 +258,33 @@ class MessageContent extends StatelessWidget {
+ 
+             final bigEmotes = isBigEmoji(event, bigEmojis);
+ 
++            // MOCKUP ONLY (test/mockups/big_emoji_padding.patch): the big
++            // emoji's padding by --dart-define=VARIANT, never committed.
++            final mock = bigEmotes && const {'F', 'G'}.contains(_mockVariant);
+             final text = Padding(
+-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+-              child: HtmlMessage(
+-                html: html,
+-                textColor: textColor,
+-                room: event.room,
+-                fontSize: AppConfig.messageFontSize * (bigEmotes ? 5 : 1),
+-                linkStyle: TextStyle(
+-                  color: linkColor,
+-                  fontSize: AppConfig.messageFontSize,
+-                  decoration: TextDecoration.underline,
+-                  decorationColor: linkColor,
+-                ),
+-                onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
+-                eventId: event.eventId,
+-                incoming: event.senderId != event.room.client.userID,
+-                checkboxCheckedEvents: event.aggregatedEvents(
+-                  timeline,
+-                  EventCheckboxRoomExtension.relationshipType,
++              padding: mock
++                  ? EdgeInsets.symmetric(vertical: _mockVariant == 'G' ? 4 : 8)
++                  : const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
++              child: _mockFlush(
++                mock,
++                HtmlMessage(
++                  html: html,
++                  textColor: textColor,
++                  room: event.room,
++                  fontSize: AppConfig.messageFontSize * (bigEmotes ? 5 : 1),
++                  linkStyle: TextStyle(
++                    color: linkColor,
++                    fontSize: AppConfig.messageFontSize,
++                    decoration: TextDecoration.underline,
++                    decorationColor: linkColor,
++                  ),
++                  onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
++                  eventId: event.eventId,
++                  incoming: event.senderId != event.room.client.userID,
++                  checkboxCheckedEvents: event.aggregatedEvents(
++                    timeline,
++                    EventCheckboxRoomExtension.relationshipType,
++                  ),
+                 ),
+               ),
+             );
+@@ -392,3 +401,43 @@ class _ButtonContent extends StatelessWidget {
+     );
+   }
+ }
++
++// MOCKUP ONLY (test/mockups/big_emoji_padding.patch), never committed.
++const _mockVariant = String.fromEnvironment('VARIANT');
++final _mockBearing =
++    double.tryParse(const String.fromEnvironment('BEARING')) ?? 0;
++
++/// [child] with [_mockBearing] taken off each side: its box narrows by that
++/// much a side and the glyph is drawn shifted left by it, so its drawn
++/// edges meet the box's.
++Widget _mockFlush(bool on, Widget child) =>
++    on ? _MockFlush(bearing: _mockBearing, child: child) : child;
++
++class _MockFlush extends SingleChildRenderObjectWidget {
++  final double bearing;
++
++  const _MockFlush({required this.bearing, super.child});
++
++  @override
++  RenderObject createRenderObject(BuildContext context) =>
++      _RenderMockFlush(bearing);
++}
++
++class _RenderMockFlush extends RenderShiftedBox {
++  final double bearing;
++
++  _RenderMockFlush(this.bearing) : super(null);
++
++  @override
++  void performLayout() {
++    final child = this.child!;
++    child.layout(constraints.loosen(), parentUsesSize: true);
++    size = constraints.constrain(
++      Size(
++        (child.size.width - 2 * bearing).clamp(0, double.infinity),
++        child.size.height,
++      ),
++    );
++    (child.parentData! as BoxParentData).offset = Offset(-bearing, 0);
++  }
++}
