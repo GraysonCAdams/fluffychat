@@ -1,0 +1,30 @@
+diff --git a/lib/pages/chat/events/message.dart b/lib/pages/chat/events/message.dart
+index 79896054f..74cc50b11 100644
+--- a/lib/pages/chat/events/message.dart
++++ b/lib/pages/chat/events/message.dart
+@@ -611,17 +611,21 @@ class Message extends StatelessWidget {
+     // The line beside a bubble's reaction chips is as wide as its content
+     // and padded only on the bubble's edge it starts from (see
+     // StatusLineBesideChips); the Replay link carries a full-width one.
++    // MOCKUP ONLY (test/mockups/receipt_inset.patch): the line's inset
++    // from the bubble's edge by --dart-define=RECEIPT_INSET, never committed.
++    final mockInset =
++        double.tryParse(const String.fromEnvironment('RECEIPT_INSET')) ?? 16;
+     Widget lineRow(List<Widget> items, {required bool compact}) => Padding(
+       padding: compact
+           ? EdgeInsets.only(
+               top: 4,
+-              left: ownMessage ? 0 : 16 + (rtl ? 0 : bubbleIndent),
+-              right: ownMessage ? 16 : 0,
++              left: ownMessage ? 0 : mockInset + (rtl ? 0 : bubbleIndent),
++              right: ownMessage ? mockInset : 0,
+             )
+           : EdgeInsets.only(
+               top: 4,
+-              left: 16 + (rtl ? 0 : bubbleIndent),
+-              right: 16 + (rtl ? bubbleIndent : 0),
++              left: mockInset + (rtl ? 0 : bubbleIndent),
++              right: mockInset + (rtl ? bubbleIndent : 0),
+             ),
+       child: Row(
+         textDirection: TextDirection.ltr,
